@@ -180,7 +180,7 @@ erDiagram
 
 ## 7.4. Обмеження цілісності
 - **PK** — `bigint generated always as identity` для всіх таблиць.
-- **FK** — `ON DELETE RESTRICT` (фізичне видалення бізнес-даних заборонено); `attachments.diagnostic_id`, `notifications.request_id` — `ON DELETE SET NULL`.
+- **FK** — `ON DELETE RESTRICT` (фізичне видалення бізнес-даних заборонено); `attachments.diagnostic_id`, `notifications.request_id` — `ON DELETE SET NULL`; `estimate_items.estimate_id` — `ON DELETE CASCADE` (рядки чернетки кошторису видаляються разом із чернеткою при її заміні; погоджені/відправлені кошториси не видаляються).
 - **UNIQUE:** `users.email` (lower), `devices.qr_token`, `repair_requests.number`, `diagnostics.request_id`, `parts.sku`, `estimates(request_id, version_no)`, `approvals.estimate_id`, `attachments.stored_name`.
 - **CHECK:**
   - `users.role IN ('CLIENT','TECHNICIAN','ADMIN')`

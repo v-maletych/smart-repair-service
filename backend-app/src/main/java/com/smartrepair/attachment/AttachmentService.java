@@ -74,7 +74,9 @@ public class AttachmentService {
         Attachment a = attachments.findById(attachmentId)
                 .orElseThrow(() -> new NotFoundException("File not found"));
         if (!access.canRead(actor, a.getRequest())) throw new NotFoundException("File not found");
-        return new FileData(storage.load(a.getStoredName()), a.getContentType(), a.getOriginalName());
+        Resource resource = storage.load(a.getStoredName());
+        if (!resource.exists()) throw new NotFoundException("File content is missing on the server");
+        return new FileData(resource, a.getContentType(), a.getOriginalName());
     }
 
     /** Checks magic bytes, not only the declared content type. */
