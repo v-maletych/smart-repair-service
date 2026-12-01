@@ -1,0 +1,54 @@
+name: smart-repair-service
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-smartrepair}
+      POSTGRES_USER: ${POSTGRES_USER:-smartrepair}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smartrepair}
+    ports:
+      - "5433:5432"   # 5433 on host: a local PostgreSQL may already use 5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-smartrepair} -d ${POSTGRES_DB:-smartrepair}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend-app
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-smartrepair}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-smartrepair}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-smartrepair}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-please-32-bytes-minimum!!}
+      APP_STORAGE_DIR: /data/uploads
+      APP_CORS_ORIGINS: ${APP_CORS_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:8081}
+    ports:
+      - "8080:8080"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  web:
+    build: ./web-app
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  uploads:

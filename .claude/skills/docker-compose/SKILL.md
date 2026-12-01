@@ -8,7 +8,7 @@ description: How the Smart Repair Service runs in Docker — services, ports, en
 ## Services
 | Service | Build / image | Port | Notes |
 |---|---|---|---|
-| `db` | `postgres:16-alpine` | 5432 | volume `pgdata`, healthcheck `pg_isready` |
+| `db` | `postgres:16-alpine` | 5433 (host) → 5432 | volume `pgdata`, healthcheck `pg_isready` |
 | `backend` | `./backend-app` (multi-stage: maven build → eclipse-temurin:21-jre) | 8080 | `depends_on: db (service_healthy)`, volume `uploads:/data/uploads` |
 | `web` | `./web-app` (multi-stage: node build → nginx:alpine) | 3000→80 | nginx proxies `/api` → `backend:8080` |
 | `mobile` | `./mobile-app` (node) | 8081 | profile `mobile` only; usually run on host with `npx expo start` |

@@ -53,7 +53,7 @@ Full logical model: `docs/07-database-logical-model.md`.
 
 ## Run
 ```bash
-docker compose up --build          # db:5432, backend:8080 (swagger: /swagger-ui.html), web:3000
+docker compose up --build          # db:5433 (host), backend:8080 (swagger: /swagger-ui.html), web:3000
 cd mobile-app && npx expo start    # scan QR in Expo Go on the phone (same Wi-Fi)
 ```
 Seed users (dev only): `admin@repair.local / Admin123!`, `tech@repair.local / Tech123!`, `client@repair.local / Client123!`.

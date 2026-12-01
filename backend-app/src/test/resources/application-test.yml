@@ -1,0 +1,3 @@
+app:
+  storage:
+    dir: ${java.io.tmpdir}/smart-repair-test-uploads
