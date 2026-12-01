@@ -1,0 +1,6 @@
+/* Printing the device page prints only the QR label. */
+@media print {
+  body * { visibility: hidden; }
+  #qr-label, #qr-label * { visibility: visible; }
+  #qr-label { position: absolute; left: 0; top: 0; }
+}

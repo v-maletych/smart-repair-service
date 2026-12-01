@@ -5,7 +5,7 @@ description: Conventions for the React web client in web-app/ — structure, API
 
 # Web client conventions — `web-app/`
 
-Stack: React 18 + TypeScript, Vite, React Router, TanStack Query, axios, MUI, react-hook-form + zod, Recharts, qrcode.react. Production build served by nginx (Docker), `/api` proxied to backend.
+Stack (pinned, see package.json): React 18.3, TypeScript 5.7, Vite 6, MUI 6 (Grid2), TanStack Query 5, react-router 6, zod 3, Recharts 2, React Router, TanStack Query, axios, MUI, react-hook-form + zod, Recharts, qrcode.react. Production build served by nginx (Docker), `/api` proxied to backend.
 
 ## Structure
 ```
@@ -27,6 +27,10 @@ src/
 - Forms: react-hook-form + zod schemas matching backend validation; show field errors from backend too.
 - Lists support search, filter (status, date), sort, pagination via query params passed to API.
 - UI text in Ukrainian.
+
+- Images from `/api/attachments/{id}` need the JWT → use `components/AuthImage` (fetch blob via axios + `URL.createObjectURL`), never a bare `<img src>`.
+- Action buttons on the request page come from `RequestDetail.allowedActions` computed by the backend — do not re-implement the state machine in the UI.
+- Dev server proxies `/api` → `localhost:8080`; Docker image serves `dist` via nginx which proxies `/api` → `backend:8080`.
 
 ## Key screens
 Login/Register · Dashboard (counters by status) · Request queue (filter/search/sort) · Request detail (device, photos, timeline, diagnostic form, operations, estimate builder, approval result, action buttons) · Parts inventory · Failure analytics (Recharts) · Device QR label (print) · Admin users · Profile.

@@ -11,14 +11,27 @@ Process: **request → diagnostics → estimate → client approval → repair �
 | `docs/` | Coursework documents (Ukrainian): requirements, use cases, architecture, DB model, API, tests |
 | `.claude/skills/` | Project skills for Claude Code |
 
-## Run (from KT2 on)
+## Demo accounts (dev profile)
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@repair.local | Admin123! |
+| Technician | tech@repair.local / tech2@repair.local | Tech123! |
+| Client | client@repair.local / client2@repair.local | Client123! |
+
+## Tests
 ```bash
-cp .env.example .env
-docker compose up --build        # db :5432, backend :8080 (/swagger-ui.html), web :3000
+cd backend-app && ./mvnw test           # JUnit + Testcontainers (Docker must be running, JDK 21)
+./scripts/smoke-test.sh                 # 52 end-to-end API checks against a running backend
+```
+
+## Run
+```bash
+cp .env.example .env   # optional, defaults work for local dev
+docker compose up --build        # db :5433, backend :8080 (/swagger-ui.html), web :3000
 cd mobile-app && npm install && npx expo start   # scan QR with Expo Go, same Wi-Fi
 ```
 
 ## Status
 - [x] KT1 — analysis & design (`docs/`)
-- [ ] KT2 — database + backend/API + web
+- [x] KT2 — database + backend/API + web
 - [ ] KT3 — mobile + integration + advanced

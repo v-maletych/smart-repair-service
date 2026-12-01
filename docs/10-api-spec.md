@@ -10,7 +10,9 @@
   "message": "Cannot start repair before client approval",
   "path": "/api/requests/5/start-repair", "fieldErrors": [] }
 ```
-Загальні коди: 400 валідація · 401 немає/невалідний токен · 403 роль не має права · 404 не знайдено або не належить користувачу · 409 недопустимий перехід / конфлікт версій · 413 файл завеликий · 422 порушено бізнес-правило.
+Усі endpoint переходів статусу повертають оновлений `RequestDetailDto` (включно з `allowedActions` — дії, доступні поточному користувачу; UI використовує їх лише для відображення кнопок).
+
+Загальні коди: 400 валідація · 401 немає/невалідний токен · 403 роль не має права · 404 не знайдено або не належить користувачу · 409 недопустимий перехід / конфлікт версій · 405 метод не підтримується · 413 файл завеликий · 422 порушено бізнес-правило.
 
 ## Автентифікація та користувачі
 | Method | URL | Auth / роль | Request | Response | Коди |
@@ -40,14 +42,14 @@
 | POST | /requests/{id}/start-diagnostics | виконавець | – | `RequestDto` | 200, 403, 409 |
 | POST | /requests/{id}/cancel | CLIENT-власник | `{reason?}` | `RequestDto` | 200, 404, 409 (після погодження) |
 | POST | /requests/{id}/start-repair | виконавець | – | `RequestDto` | 200, 403, 409 (не APPROVED) |
-| POST | /requests/{id}/ready | виконавець | – | `RequestDto` | 200, 409, 422 (не всі операції DONE) |
+| POST | /requests/{id}/ready | виконавець | – | `RequestDto` | 200, 409, 422 (не всі операції погодженого кошторису DONE) |
 | POST | /requests/{id}/complete | виконавець | – | `RequestDto` | 200, 409 |
 | POST | /requests/{id}/close-unrepaired | виконавець | `{comment}` | `RequestDto` | 200, 409 |
 
 ## Фото / файли
 | Method | URL | Роль | Request | Response | Коди |
 |---|---|---|---|---|---|
-| POST | /requests/{id}/attachments | власник, виконавець | multipart `file`, `diagnosticId?` | `AttachmentDto` | 201, 400 (тип), 404, 413 (>10 МБ), 422 (>5 фото клієнта) |
+| POST | /requests/{id}/attachments | власник, виконавець | multipart `file`, `diagnosticId?` | `AttachmentDto` | 201, 400 (тип визначається за вмістом файлу, не за розширенням), 403, 404, 413 (>10 МБ), 422 (>5 файлів клієнта / заявка закрита) |
 | GET | /attachments/{id} | має доступ до заявки | – | binary | 200, 404 |
 
 ## Діагностика та операції
@@ -56,12 +58,12 @@
 | PUT | /requests/{id}/diagnostic | виконавець | `{faultCategory, findings, recommendations?}` | `DiagnosticDto` | 200, 400, 403, 409 (не DIAGNOSING) |
 | POST | /requests/{id}/operations | виконавець | `{name, laborCost≥0, durationMinutes>0}` | `OperationDto` | 201, 400, 409 |
 | DELETE | /requests/{id}/operations/{opId} | виконавець | – | – | 204, 409 (вже в погодженому кошторисі) |
-| POST | /requests/{id}/operations/{opId}/done | виконавець | – | `OperationDto` | 200, 409 (не IN_REPAIR) |
+| POST | /requests/{id}/operations/{opId}/done | виконавець | – | `OperationDto` | 200, 409 (не IN_REPAIR), 422 (операція не входить у погоджений кошторис) |
 
 ## Кошториси та погодження
 | Method | URL | Роль | Request | Response | Коди / правила |
 |---|---|---|---|---|---|
-| POST | /requests/{id}/estimates | виконавець | `{items:[{itemType, operationId?, partId?, description, quantity, unitPrice?}], estimatedDays}` | `EstimateDto` (DRAFT, сума розрахована сервером) | 201, 400, 409, 422 (деактивована запчастина) |
+| POST | /requests/{id}/estimates | виконавець | `{estimatedDays (1..90), operationIds?: number[] (null = усі операції), parts: [{partId, quantity}]}` | `EstimateDto` (DRAFT; ціни та суми розраховує сервер; існуюча чернетка замінюється) | 201, 400, 404 (чужа операція), 409, 422 (порожній кошторис / деактивована запчастина) |
 | GET | /requests/{id}/estimates | власник, виконавець, ADMIN | – | `EstimateDto[]` (усі версії) | 200 |
 | POST | /estimates/{id}/send | виконавець | – | `EstimateDto` (SENT); заявка → AWAITING_APPROVAL | 200, 409, 422 (немає діагностики/позицій) |
 | POST | /estimates/{id}/approve | CLIENT-власник | – | `ApprovalDto`; заявка → APPROVED, резерв запчастин | 200, 404, 409 (не остання версія / повторно), 422 (нестача запчастин) |
@@ -74,6 +76,7 @@
 | POST | /parts | TECHNICIAN, ADMIN | `{sku, name, compatibleWith?, unitPrice, stockQuantity}` | `PartDto` | 201, 400, 409 (sku) |
 | PUT | /parts/{id} | TECHNICIAN, ADMIN | те ж + `version` | `PartDto` | 200, 400, 409 |
 | DELETE | /parts/{id} | ADMIN | – | – (деактивація) | 204, 409 (є резерв) |
+| POST | /parts/{id}/activate | ADMIN | – | `PartDto` | 200, 404 |
 
 ## Сповіщення
 | Method | URL | Роль | Response | Коди |

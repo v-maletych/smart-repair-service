@@ -56,6 +56,13 @@ validation → 400 (fieldErrors), bad credentials → 401, forbidden → 403, no
 ## Adding an endpoint (checklist)
 1. DTO record + validation. 2. Service method with role/ownership checks. 3. Controller with `@PreAuthorize` + OpenAPI annotations. 4. Test: happy path + forbidden role + invalid input. 5. Update `docs/10-api-spec.md` and the functionality matrix.
 
+## Gotchas
+- Run Maven with JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (Homebrew mvn defaults to a newer JDK).
+- Local PostgreSQL may occupy 5432 → Docker DB is mapped to host port **5433** (default datasource URL).
+- `RequestDetail.allowedActions` is computed in `RepairWorkflowService.allowedActions` — update it whenever a transition rule changes.
+- Revised estimates: `operationIds` selects which operations are priced; only operations of the APPROVED estimate must be DONE before READY.
+- `scripts/smoke-test.sh` exercises the whole workflow — run it after workflow changes.
+
 ## Commands
 ```bash
 cd backend-app && ./mvnw spring-boot:run   # needs postgres: docker compose up db
