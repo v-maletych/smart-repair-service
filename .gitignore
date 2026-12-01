@@ -1,0 +1,24 @@
+# env / secrets
+.env
+*.env.local
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# backend
+backend-app/target/
+backend-app/uploads/
+
+# node
+node_modules/
+web-app/dist/
+mobile-app/.expo/
+mobile-app/dist/
+mobile-app/web-build/
+npm-debug.log*
+
+# claude local settings
+.claude/settings.local.json
