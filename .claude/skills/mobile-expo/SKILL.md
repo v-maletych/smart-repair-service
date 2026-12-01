@@ -13,7 +13,8 @@ and always add packages with `npx expo install <pkg>` (SDK-compatible versions).
 ## Testing on a phone — Expo Go
 - Install **Expo Go** (App Store / Google Play). In `mobile-app/`: `npx expo start`, scan the QR (iOS: Camera app, Android: Expo Go).
 - **SDK must match Expo Go.** Expo Go → Settings shows its SDK. If it is not 58: `npx expo install expo@^<sdk> --fix`.
-- `mobile-app/.env`: `EXPO_PUBLIC_API_URL=http://<computer LAN IP>:8080/api` (macOS: `ipconfig getifaddr en0`). `localhost` does NOT work on a phone. Restart `expo start` after changing `.env`. Restricted Wi-Fi → `npx expo start --tunnel`.
+- `mobile-app/.env`: `EXPO_PUBLIC_API_URL=http://<computer LAN IP>:8080/api` (macOS: `ipconfig getifaddr en0`). `localhost` does NOT work on a phone. After changing `.env` restart with `npx expo start --clear` (EXPO_PUBLIC_* is inlined at bundle time).
+- Phone can't reach the API (check `http://<IP>:8080/actuator/health` in the phone browser)? Network blocks LAN traffic → use the phone's hotspot and the new IP. `--tunnel` does NOT help: it tunnels only the JS bundle, not the backend.
 - No remote push in Expo Go (Android, SDK 53+) → `useNotificationWatcher` polls `/notifications/unread-count` every 15 s and shows **local** notifications (`trigger: null`); tapping opens the request.
 
 ## Testing without a phone

@@ -11,7 +11,15 @@ Client app: create a repair request with photos, approve/reject estimates, track
 5. Log in: `client@repair.local` / `Client123!`.
 
 If Expo Go reports an SDK mismatch: `npx expo install expo@^<your Expo Go SDK> --fix`.
-If the network blocks LAN connections: `npx expo start --tunnel`.
+
+## If the app opens but shows "Немає зв’язку з сервером"
+1. On the phone's browser open `http://<IP>:8080/actuator/health`. If it does not show `UP`, the network blocks
+   phone → computer traffic (common on university/office Wi-Fi). The app itself is fine.
+2. Fix: turn on the phone's **hotspot**, connect the Mac to it, run `ipconfig getifaddr en0` again, put the new IP into
+   `.env`, and restart with `npx expo start --clear` (`EXPO_PUBLIC_*` values are baked into the bundle — `--clear` is required).
+3. The IP changes whenever the Mac changes networks (home ↔ university) — update `.env` each time.
+
+Note: `npx expo start --tunnel` only tunnels the JS bundle, **not** the backend API, so it does not solve this.
 
 ## Checks
 ```bash
