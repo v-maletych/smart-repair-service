@@ -28,10 +28,10 @@ cd backend-app && ./mvnw test           # JUnit + Testcontainers (Docker must be
 ```bash
 cp .env.example .env   # optional, defaults work for local dev
 docker compose up --build        # db :5433, backend :8080 (/swagger-ui.html), web :3000
-cd mobile-app && npm install && npx expo start   # scan QR with Expo Go, same Wi-Fi
+cd mobile-app && npm install && npx expo start   # scan QR with Expo Go (SDK 58), same Wi-Fi — see mobile-app/README.md
 ```
 
 ## Status
 - [x] KT1 — analysis & design (`docs/`)
 - [x] KT2 — database + backend/API + web
-- [ ] KT3 — mobile + integration + advanced
+- [x] KT3 — mobile + integration + advanced (on-device camera/QR/notification check pending — see docs/13)

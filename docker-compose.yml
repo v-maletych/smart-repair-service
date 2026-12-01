@@ -49,6 +49,19 @@ services:
       backend:
         condition: service_healthy
 
+  # Optional: `HOST_IP=$(ipconfig getifaddr en0) docker compose --profile mobile up mobile`
+  # then scan the QR from `docker compose logs -f mobile` with Expo Go (same Wi-Fi).
+  mobile:
+    build: ./mobile-app
+    profiles: ["mobile"]
+    environment:
+      EXPO_PUBLIC_API_URL: http://${HOST_IP:-127.0.0.1}:8080/api
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${HOST_IP:-127.0.0.1}
+    ports:
+      - "8081:8081"
+    depends_on:
+      - backend
+
 volumes:
   pgdata:
   uploads:

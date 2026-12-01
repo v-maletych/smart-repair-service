@@ -1,44 +1,43 @@
 ---
 name: mobile-expo
-description: Conventions for the Expo React Native client in mobile-app/ — Expo Go SDK matching, expo-router navigation, SecureStore auth, camera/photo upload, QR scanning, polling and local notifications. Use when adding or changing mobile screens.
+description: Conventions for the Expo React Native client in mobile-app/ — Expo SDK 58 + Expo Go, expo-router in src/app, SecureStore auth, camera/photo upload, QR scanning, polling + local notifications, web build for testing. Use when adding or changing mobile screens.
 ---
 
 # Mobile client conventions — `mobile-app/`
 
-Stack: Expo (managed workflow) + TypeScript, expo-router, TanStack Query, axios, expo-secure-store, expo-image-picker, expo-camera (photos + barcode/QR scanning), expo-notifications (local only).
+Stack: **Expo SDK 58** (React Native 0.88, React 19.3), TypeScript, expo-router, TanStack Query, axios, expo-secure-store,
+expo-image-picker, expo-camera (`CameraView` + `onBarcodeScanned`), expo-notifications (local only), @expo/vector-icons.
+Also read `mobile-app/AGENTS.md`: Expo APIs change every SDK — check https://docs.expo.dev/versions/v58.0.0/ before using an API,
+and always add packages with `npx expo install <pkg>` (SDK-compatible versions).
 
 ## Testing on a phone — Expo Go
-- Install **Expo Go** from App Store / Google Play. Run `npx expo start` in `mobile-app/`, scan the QR (iOS: Camera app, Android: Expo Go).
-- **Expo Go supports one SDK version.** The project's `expo` version must match the SDK of Expo Go installed on the phone. Check in Expo Go → Settings; upgrade with `npx expo install expo@^<sdk> --fix`.
-- Phone and computer on the same Wi-Fi. API URL = computer LAN IP: `EXPO_PUBLIC_API_URL=http://192.168.x.x:8080/api` in `mobile-app/.env`. `localhost` does NOT work on a phone. If network is restricted use `npx expo start --tunnel`.
-- Remote push notifications are not available in Expo Go → we use backend notifications + polling + **local** notifications.
+- Install **Expo Go** (App Store / Google Play). In `mobile-app/`: `npx expo start`, scan the QR (iOS: Camera app, Android: Expo Go).
+- **SDK must match Expo Go.** Expo Go → Settings shows its SDK. If it is not 58: `npx expo install expo@^<sdk> --fix`.
+- `mobile-app/.env`: `EXPO_PUBLIC_API_URL=http://<computer LAN IP>:8080/api` (macOS: `ipconfig getifaddr en0`). `localhost` does NOT work on a phone. Restart `expo start` after changing `.env`. Restricted Wi-Fi → `npx expo start --tunnel`.
+- No remote push in Expo Go (Android, SDK 53+) → `useNotificationWatcher` polls `/notifications/unread-count` every 15 s and shows **local** notifications (`trigger: null`); tapping opens the request.
 
-## Structure (expo-router)
+## Testing without a phone
+`npx expo start --web --port 8081` runs the same screens in a browser (backend CORS allows `localhost:8081`). Token falls back to localStorage on web; camera/QR/local notifications need a real device.
+
+## Structure (expo-router, routes in `src/app/`)
 ```
-app/
-  _layout.tsx               QueryClientProvider + AuthProvider, redirect to (auth) if no token
-  (auth)/login.tsx, register.tsx
-  (tabs)/_layout.tsx        bottom tabs: Requests, New, Scan, Notifications, Profile
-  (tabs)/index.tsx          my requests (status chips, pull-to-refresh)
-  (tabs)/new.tsx            create request: choose/create device, description, photos (camera/gallery)
-  (tabs)/scan.tsx           QR scanner → device → its requests
-  (tabs)/notifications.tsx
-  (tabs)/profile.tsx
-  request/[id].tsx          detail + status timeline + estimate approve/reject
-  devices/...               my devices
-src/api, src/auth, src/components, src/hooks
+src/app/_layout.tsx              providers + root Stack
+src/app/index.tsx                redirect → /requests or /login
+src/app/(auth)/login.tsx, register.tsx
+src/app/(tabs)/_layout.tsx       bottom tabs + notification watcher + unread badge
+src/app/(tabs)/requests.tsx      my requests, filter chips, pull-to-refresh
+src/app/(tabs)/new.tsx           device picker/add, description, camera/gallery photos (≤5)
+src/app/(tabs)/scan.tsx          QR scanner: smartrepair://device/{uuid} → GET /devices/qr/{token}
+src/app/(tabs)/notifications.tsx, profile.tsx
+src/app/request/[id].tsx         status, estimate approve/reject (ConfirmModal), photos, timeline, cancel
+src/app/device/[id].tsx, devices.tsx
+src/api (client, endpoints, tokenStore, types) · src/auth · src/components · src/hooks · src/utils/theme.ts
 ```
 
 ## Rules
-- Token in `expo-secure-store`, never AsyncStorage. Same backend + same accounts as Web.
-- Photo upload: `FormData` with `{ uri, name, type }`, compress via image-picker `quality: 0.6`.
-- Polling: `useQuery` with `refetchInterval: 15000` for notifications unread count and the open request; when unread count grows → `Notifications.scheduleNotificationAsync` (local) + badge on tab.
-- Approve/reject: confirmation dialog, reject requires comment. Handle 409/422 from backend (show `message`).
-- Mobile-oriented UX: bottom tabs, large touch targets, pull-to-refresh, camera, QR — not a copy of web screens.
-- UI text in Ukrainian.
-
-## Commands
-```bash
-cd mobile-app && npm install && npx expo start
-npx expo-doctor        # check dependency/SDK compatibility
-```
+- Token only in `expo-secure-store` (via `tokenStore`). Same accounts/backend as Web.
+- Photo upload uses `fetch` + `FormData` `{ uri, name, type }` (native) — not axios. Compress with `quality: 0.6`.
+- Protected images: `components/AuthImage` (native `Image` with `headers`, blob on web).
+- Buttons follow `allowedActions` from the backend; backend still validates. Confirmations use `ConfirmModal`, not `Alert` (works on web too).
+- Status labels/colors in `utils/theme.ts` must match web `utils/labels.ts`. UI text in Ukrainian.
+- Before done: `npx tsc --noEmit` and `npx expo-doctor`.
