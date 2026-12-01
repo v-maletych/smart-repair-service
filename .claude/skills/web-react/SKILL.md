@@ -5,14 +5,14 @@ description: Conventions for the React web client in web-app/ — structure, API
 
 # Web client conventions — `web-app/`
 
-Stack (pinned, see package.json): React 18.3, TypeScript 5.7, Vite 6, MUI 6 (Grid2), TanStack Query 5, react-router 6, zod 3, Recharts 2, React Router, TanStack Query, axios, MUI, react-hook-form + zod, Recharts, qrcode.react. Production build served by nginx (Docker), `/api` proxied to backend.
+Stack (pinned in package.json — don't bump majors casually): React 18.3, TypeScript 5.7, Vite 6, MUI 6 (`Grid2`), TanStack Query 5, react-router-dom 6, axios, react-hook-form + zod 3, Recharts 2, qrcode.react. Production build served by nginx (Docker), `/api` proxied to backend.
 
 ## Structure
 ```
 src/
-  api/          client.ts (axios instance + interceptors), one file per resource (requests.ts, estimates.ts, ...)
+  api/          client.ts (axios + JWT interceptor, errorMessage), endpoints.ts (all API calls), types.ts (DTOs)
   auth/         AuthContext, useAuth, RequireRole route guard
-  components/   shared UI (StatusChip, StatusTimeline, ConfirmDialog, ErrorAlert, DataTable)
+  components/   Layout, StatusChip, StatusTimeline, ConfirmDialog, ErrorAlert, AuthImage, Loading
   pages/        login, register, dashboard, requests (list, detail), parts, analytics, devices, admin/users, profile
   types/        DTO types mirroring backend records
   utils/        formatting, status labels (Ukrainian UI labels)
@@ -23,7 +23,6 @@ src/
 - `api/client.ts`: base URL `import.meta.env.VITE_API_URL ?? '/api'`, attach `Authorization: Bearer <token>`, on 401 → logout + redirect to `/login`. Parse backend error body (`message`, `fieldErrors`) and show it.
 - Server state only via TanStack Query (`useQuery`/`useMutation` + `invalidateQueries` after mutations). Status-sensitive pages use `refetchInterval: 15000` so changes made from Mobile appear without reload.
 - Role-based routing with `<RequireRole roles={['TECHNICIAN','ADMIN']}>`. Hiding buttons is UX only — backend still enforces.
-- Action buttons are shown according to current status + role (mirror the state machine from `project-overview`).
 - Forms: react-hook-form + zod schemas matching backend validation; show field errors from backend too.
 - Lists support search, filter (status, date), sort, pagination via query params passed to API.
 - UI text in Ukrainian.
@@ -38,5 +37,5 @@ Login/Register · Dashboard (counters by status) · Request queue (filter/search
 ## Commands
 ```bash
 cd web-app && npm install && npm run dev    # http://localhost:5173, proxies /api to :8080
-cd web-app && npm run build && npm run lint
+cd web-app && npm run build               # tsc type-check + production build
 ```
